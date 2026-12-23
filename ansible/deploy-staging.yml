@@ -1,0 +1,29 @@
+---
+- name: Deploy isolated staging stack on the CI runner
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Start the application and database with Docker Compose
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - up
+          - --detach
+          - --wait
+          - app
+          - db
+      args:
+        chdir: "{{ playbook_dir | dirname }}"
+      changed_when: true
+
+    - name: Wait for the application health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8000/api/health
+        method: GET
+        status_code: 200
+      register: staging_health
+      retries: 15
+      delay: 2
+      until: staging_health.status == 200

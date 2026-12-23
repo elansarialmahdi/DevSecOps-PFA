@@ -1,0 +1,101 @@
+name: Basic CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  SECURITY_GATE_MODE: ${{ vars.SECURITY_GATE_MODE || 'audit' }}
+
+concurrency:
+  group: basic-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install app and development dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Unit tests
+        run: python -m pytest
+
+      - name: Run pre-commit checks
+        run: SKIP=gitleaks pre-commit run --all-files
+
+      - name: Lint Dockerfile with Hadolint
+        run: docker run --rm -i ghcr.io/hadolint/hadolint:v2.17.0-alpine@sha256:4bddb3dfc0f5183dfd32ddd0d63b4371a472b1845dd967aef63bc2cd7a89a480 < Dockerfile
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Install Gitleaks
+        run: bash scripts/install-gitleaks.sh
+
+      - name: Install Trivy
+        run: bash scripts/install-trivy.sh
+
+      - name: Collect static security scan reports
+        env:
+          SECURITY_SCAN_STAGE: static
+          SECURITY_REPORT_DIR: ${{ runner.temp }}/security-reports
+        run: python scripts/security_gate.py
+
+      - name: Build application image
+        run: docker compose build app
+
+      - name: Install Ansible for staging deployment
+        run: python -m pip install ansible-core==2.22.1
+
+      - name: Scan built image
+        env:
+          SECURITY_SCAN_STAGE: image
+          SECURITY_REPORT_DIR: ${{ runner.temp }}/security-reports
+          IMAGE_REF: devsecops-pfa-app:local
+        run: python scripts/security_gate.py
+
+      - name: Deploy isolated staging with Ansible
+        run: ansible-playbook ansible/deploy-staging.yml
+
+      - name: Run OWASP ZAP API scan against staging
+        run: |
+          mkdir -p "${RUNNER_TEMP}/zap-reports"
+          chmod 777 "${RUNNER_TEMP}/zap-reports"
+          docker run --rm --network host \
+            -v "${RUNNER_TEMP}/zap-reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
+            zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi \
+            -J zap.json -r zap.html -I -T 10
+
+      - name: Apply final audit or blocking quality gate
+        env:
+          SECURITY_SCAN_STAGE: gate
+          SECURITY_REPORT_DIR: ${{ runner.temp }}/security-reports
+          ZAP_REPORT_PATH: ${{ runner.temp }}/zap-reports/zap.json
+        run: python scripts/security_gate.py
+
+      - name: Stop ephemeral staging stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans
