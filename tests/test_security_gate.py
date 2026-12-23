@@ -36,6 +36,7 @@ def test_audit_summary_counts_secrets_and_findings() -> None:
     assert summary["trivy_secrets"] == 1
     assert summary["trivy_misconfigurations"] == 1
     assert summary["high_critical"] == 4
+    assert summary["severity_counts"] == {"critical": 1, "high": 3, "medium": 0, "low": 0}
 
 
 def test_low_findings_are_not_counted_as_high_or_critical() -> None:

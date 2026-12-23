@@ -39,8 +39,11 @@ jobs:
       - name: Lint
         run: ruff check .
 
-      - name: Unit tests
-        run: python -m pytest
+      - name: Unit tests with branch coverage
+        run: coverage run --branch --source=app -m pytest
+
+      - name: Report test coverage
+        run: coverage report --format=markdown | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Run pre-commit checks
         run: SKIP=gitleaks pre-commit run --all-files

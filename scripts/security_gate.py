@@ -126,7 +126,40 @@ def analyze_reports(
         or str(alert.get("riskdesc", "")).strip().upper().startswith("HIGH")
         or str(alert.get("riskdesc", "")).strip().upper().startswith("CRITICAL")
     ]
+
+    severities = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+
+    def count_severity(value: Any, *, error_is_high: bool = False) -> None:
+        severity = str(value or "").strip().upper()
+        if severity == "ERROR" and error_is_high:
+            severity = "HIGH"
+        key = severity.lower()
+        if key in severities:
+            severities[key] += 1
+
+    for finding in semgrep["results"]:
+        count_severity(finding.get("extra", {}).get("severity"), error_is_high=True)
+    for finding in bandit["results"]:
+        count_severity(finding.get("issue_severity"))
+    for report in trivy_reports:
+        for result in report["Results"]:
+            for key in ("Vulnerabilities", "Misconfigurations"):
+                for finding in result.get(key, []):
+                    count_severity(finding.get("Severity"))
+    for alert in zap_alerts:
+        risk = str(alert.get("riskcode", ""))
+        risk_description = str(alert.get("riskdesc", "")).strip().upper()
+        if risk_description.startswith("CRITICAL"):
+            count_severity("CRITICAL")
+        elif risk == "3" or risk_description.startswith("HIGH"):
+            count_severity("HIGH")
+        elif risk == "2" or risk_description.startswith("MEDIUM"):
+            count_severity("MEDIUM")
+        elif risk == "1" or risk_description.startswith("LOW"):
+            count_severity("LOW")
+
     return {
+        "severity_counts": severities,
         "secrets": len(gitleaks) + len(trivy_secrets),
         "semgrep": len(semgrep["results"]),
         "semgrep_high_critical": len(semgrep_high),
@@ -278,6 +311,23 @@ def main() -> int:
         return 2
 
     print(f"Security gate mode: {mode}")
+    print(
+        "Findings by severity: "
+        + ", ".join(f"{level}={count}" for level, count in counts["severity_counts"].items())
+    )
+    summary_path = os.getenv("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        summary = (
+            "\n### Résultats du contrôle de sécurité\n\n"
+            "| Sévérité | Nombre |\n| --- | ---: |\n"
+            + "".join(
+                f"| {level.capitalize()} | {count} |\n"
+                for level, count in counts["severity_counts"].items()
+            )
+            + f"\nMode de gate : `{mode}`. Secrets détectés : {counts['secrets']}.\n"
+        )
+        with Path(summary_path).open("a", encoding="utf-8") as summary_file:
+            summary_file.write(summary)
     print(
         "Findings: "
         f"secrets={counts['secrets']}, "

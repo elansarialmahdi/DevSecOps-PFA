@@ -1,0 +1,7 @@
+commit,run_url,workflow,conclusion,duration_seconds,secrets,critical,high,medium,low,test_count,coverage_percent,confirmed_false_positives,mttr_minutes,evidence,notes
+e523a3e,https://github.com/elansarialmahdi/DevSecOps-PFA/actions,CI staging + ZAP,success,145,,,,,,9,,NA,,maintainer-reported Actions duration,2m25s stated; scanner reports unavailable
+f2e40b3,https://github.com/elansarialmahdi/DevSecOps-PFA/actions,publish-and-sign,failure,,,,,,,,,NA,,maintainer-pasted GHCR log,Registry denied at image publish; pipeline/config incident
+6843740,https://github.com/elansarialmahdi/DevSecOps-PFA/actions,publish-and-sign,success,,,,,,,,,NA,,maintainer-reported Actions status,Duration and raw findings report not supplied
+local-main,,pytest + coverage,success,,NA,NA,NA,NA,NA,9,74,NA,NA,local coverage.py report,"Combined coverage; 55 statements, 13 missed, 2 branches"
+local-bandit,,Bandit local,success,,0,0,0,0,0,,,NA,NA,work/bandit-local.json; 2026-12-23T22:17:22Z,0 findings; scope app; summarized from local report
+a08ef34,,Bandit local vulnerable-demo,findings,,0,0,1,0,2,9,,NA,NA,Bandit JSON generated 2026-12-23T23:51:00Z,9 unit tests passed; shell injection B602 High; fake token B105 Low; subprocess import B404 Low
