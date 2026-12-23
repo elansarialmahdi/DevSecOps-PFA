@@ -83,3 +83,11 @@ Les rapports sont écrits dans le répertoire temporaire du runner et les rappor
 - OWASP ZAP exécute un scan actif limité à l'API OpenAPI de ce staging éphémère. Le service n'est publié que sur l'interface loopback du runner.
 - La qualité finale agrège les rapports statiques, image et ZAP. Le JSON ZAP absent ou invalide fait échouer le job; en mode `block`, les alertes ZAP High comptent avec les autres findings High/Critical.
 - Le job arrête et supprime les conteneurs et volumes temporaires même en cas d'échec.
+
+## Signature et SBOM de l’image (phase 5)
+
+Sur un push vers `main`, après la réussite du job de CI et du contrôle DAST, un job séparé reconstruit l’image, génère `sbom.cdx.json` au format CycloneDX avec Syft, pousse l’image vers GHCR et la signe par digest avec Cosign keyless. Le SBOM est attaché comme attestation à ce même digest. Le job vérifie la signature et l’attestation en exigeant l’identité du workflow `ci.yml` sur `main` et l’émetteur OIDC GitHub Actions. Les binaires Syft et Cosign sont vérifiés par SHA-256 avant exécution.
+
+Le job de publication n’existe que sur `main`; son jeton dispose de `packages: write` et `id-token: write`, tandis que le job de CI conserve `contents: read`. L’image est référencée par digest dans les journaux. Cette phase ne déploie pas encore sur un serveur de production: aucun hôte, compte SSH ni procédure TLS de production n’a été fourni. Une fois la cible choisie, le déploiement devra utiliser ce digest et vérifier la signature avant l’application Ansible.
+
+`CODEOWNERS` demande une revue du mainteneur pour les changements de workflow, déploiement et contrôles de sécurité. Pour rendre cette protection effective, activer dans les paramètres de protection de `main` l’exigence d’une approbation de propriétaire de code; avec un compte unique, la règle ne fournit pas une revue indépendante.

@@ -1,0 +1,6 @@
+# Changes to pipeline and deployment controls require the project maintainer.
+/.github/ @elansarialmahdi
+/ansible/ @elansarialmahdi
+/Dockerfile @elansarialmahdi
+/compose.yaml @elansarialmahdi
+/scripts/security_gate.py @elansarialmahdi
