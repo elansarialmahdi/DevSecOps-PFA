@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app.database import PostgresNoteStore
+from app.vulnerable_demo import router as vulnerable_router
 
 STATIC_PAGE = Path(__file__).parent / "static" / "index.html"
 
@@ -38,6 +39,7 @@ def get_store() -> NoteStore:
 
 
 app = FastAPI(title="Notes API", version="0.1.0")
+app.include_router(vulnerable_router)
 
 
 @app.get("/", include_in_schema=False)
