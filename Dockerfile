@@ -7,6 +7,7 @@ COPY requirements.txt .
 RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
 FROM ${PYTHON_BASE} AS runtime
+RUN python -m pip install --no-cache-dir --upgrade "setuptools==78.1.1"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:${PATH}"
