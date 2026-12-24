@@ -13,7 +13,6 @@ RUN python -m pip install --no-cache-dir --upgrade \
     "urllib3==2.8.0" \
     "jaraco.context==6.1.0" \
     "wheel==0.46.2"
-RUN python -m pip install --no-cache-dir --upgrade "setuptools==78.1.1"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:${PATH}"
