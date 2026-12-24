@@ -176,6 +176,51 @@ def analyze_reports(
     }
 
 
+def trivy_high_detail_summary(reports: list[dict[str, Any]]) -> str:
+    """Format deduplicated, non-secret Trivy High/Critical details for Actions."""
+    findings: set[tuple[str, str, str, str, str, str]] = set()
+    for report in reports:
+        for result in report.get("Results", []):
+            target = str(result.get("Target", "unknown"))
+            for vulnerability in result.get("Vulnerabilities", []):
+                severity = str(vulnerability.get("Severity", "")).upper()
+                if severity not in {"HIGH", "CRITICAL"}:
+                    continue
+                row = (
+                    severity,
+                    str(vulnerability.get("VulnerabilityID", "unknown")),
+                    str(vulnerability.get("PkgName", "unknown")),
+                    str(vulnerability.get("InstalledVersion", "-")),
+                    str(vulnerability.get("FixedVersion", "-")),
+                    target,
+                )
+                findings.add(row)
+            for misconfiguration in result.get("Misconfigurations", []):
+                severity = str(misconfiguration.get("Severity", "")).upper()
+                if severity not in {"HIGH", "CRITICAL"}:
+                    continue
+                row = (
+                    severity,
+                    str(misconfiguration.get("ID", "misconfiguration")),
+                    "Configuration",
+                    "-",
+                    "-",
+                    target,
+                )
+                findings.add(row)
+
+    def cell(value: str) -> str:
+        return value.replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+    lines = [
+        "| Severity | ID | Package | Installed | Fixed | Target |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for row in sorted(findings):
+        lines.append("| " + " | ".join(cell(value) for value in row) + " |")
+    return "\n".join(lines)
+
+
 def main() -> int:
     stage = os.getenv("SECURITY_SCAN_STAGE", "gate").strip().lower()
     REPORTS.mkdir(parents=True, exist_ok=True)
@@ -326,6 +371,8 @@ def main() -> int:
             )
             + f"\nMode de gate : `{mode}`. Secrets détectés : {counts['secrets']}.\n"
         )
+        summary += "\n\n### Détails Trivy High/Critical (doublons exacts retirés)\n\n"
+        summary += trivy_high_detail_summary([trivy, trivy_image]) + "\n"
         with Path(summary_path).open("a", encoding="utf-8") as summary_file:
             summary_file.write(summary)
     print(

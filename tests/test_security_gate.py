@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from scripts.security_gate import analyze_reports
+from scripts.security_gate import analyze_reports, trivy_high_detail_summary
 
 
 def test_audit_summary_counts_secrets_and_findings() -> None:
@@ -91,3 +91,32 @@ def test_zap_high_alerts_count_toward_the_gate() -> None:
 def test_zap_report_without_sites_is_rejected() -> None:
     with pytest.raises(ValueError, match="site array"):
         analyze_reports([], {"results": []}, {"results": []}, {"Results": []}, zap={"site": []})
+
+
+def test_trivy_detail_summary_lists_high_package_and_fix_without_secret_fields() -> None:
+    summary = trivy_high_detail_summary(
+        [
+            {
+                "Results": [
+                    {
+                        "Target": "requirements.txt",
+                        "Vulnerabilities": [
+                            {
+                                "VulnerabilityID": "CVE-2026-1234",
+                                "PkgName": "sample-package",
+                                "InstalledVersion": "1.0",
+                                "FixedVersion": "1.1",
+                                "Severity": "HIGH",
+                                "Secret": "must-not-be-shown",
+                            }
+                        ],
+                    }
+                ]
+            }
+        ]
+    )
+
+    assert "CVE-2026-1234" in summary
+    assert "sample-package" in summary
+    assert "1.1" in summary
+    assert "must-not-be-shown" not in summary
