@@ -7,6 +7,12 @@ COPY requirements.txt .
 RUN python -m pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
 
 FROM ${PYTHON_BASE} AS runtime
+RUN python -m pip install --no-cache-dir --upgrade \
+    "setuptools==78.1.1" \
+    "msgpack==1.2.3" \
+    "urllib3==2.8.0" \
+    "jaraco.context==6.1.0" \
+    "wheel==0.46.2"
 RUN python -m pip install --no-cache-dir --upgrade "setuptools==78.1.1"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
