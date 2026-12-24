@@ -5,3 +5,4 @@ f2e40b3,https://github.com/elansarialmahdi/DevSecOps-PFA/actions,publish-and-sig
 local-main,,pytest + coverage,success,,NA,NA,NA,NA,NA,9,74,NA,NA,local coverage.py report,"Combined coverage; 55 statements, 13 missed, 2 branches"
 local-bandit,,Bandit local,success,,0,0,0,0,0,,,NA,NA,work/bandit-local.json; 2026-12-23T22:17:22Z,0 findings; scope app; summarized from local report
 a08ef34,,Bandit local vulnerable-demo,findings,,0,0,1,0,2,9,,NA,NA,Bandit JSON generated 2026-12-23T23:51:00Z,9 unit tests passed; shell injection B602 High; fake token B105 Low; subprocess import B404 Low
+vulnerable-demo,https://github.com/elansarialmahdi/DevSecOps-PFA/actions/runs/51468647008,lint-and-test,success,,6,0,61,73,77,9,75,NA,NA,GitHub Actions run summary provided by maintainer,SECURITY_GATE_MODE=audit; counts are scanner findings and may overlap; publish-and-sign skipped because branch is not main

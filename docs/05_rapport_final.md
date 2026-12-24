@@ -14,7 +14,7 @@ Le workflow lance lint, tests et couverture, hooks, Gitleaks, Semgrep, Bandit, T
 
 Dans la phase finale, les 9 tests passent localement; coverage.py affiche 74 % de couverture combinée sur `app`; Ruff lint et format passent. Le rapport local Bandit indique zéro finding pour l’application au moment de sa génération. Le mainteneur a communiqué un run de CI réussi de 2 min 25 s pour `e523a3e`, puis un run de publication/signature vert après correction du chemin de l’image GHCR au commit `6843740`.
 
-Les rapports complets par sévérité, durée du run signé, faux positifs triés et MTTR ne sont pas archivés. Une branche locale `vulnerable-demo` est préparée; 9 tests passent et Bandit détecte un finding High. Elle n’a pas encore été poussée ni exécutée dans Actions, donc le résultat comparatif hébergé avant/après reste à démontrer. `docs/04_rapport_tests_avant_apres.md` et `metrics.csv` donnent les valeurs disponibles et indiquent les autres comme à mesurer.
+Le run vulnérable en mode audit affiche 6 secrets et 0 Critical, 61 High, 73 Medium et 77 Low au total agrégé; la durée, les rapports bruts par scanner, les faux positifs triés et le MTTR ne sont pas disponibles. Les comptes sont des occurrences de scanners et peuvent se chevaucher. Une branche locale `vulnerable-demo` est préparée; 9 tests passent et Bandit détecte un finding High. Le run GitHub `51468647008` a exécuté cette branche en mode audit et le gate a donc laissé le job vert; il faut un run frais en mode block pour capturer le blocage. `docs/04_rapport_tests_avant_apres.md` et `metrics.csv` donnent les valeurs disponibles et indiquent les autres comme à mesurer.
 
 ## Évaluation par rapport aux objectifs
 
