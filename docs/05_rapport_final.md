@@ -26,9 +26,9 @@ Sur la branche de démonstration **`vulnerable-demo`** mise à jour sur la même
 | Gate `audit`/`block` fail-closed | Validé : bloque `adb27a0` (exit 1) et laisse passer `main` (`294b526`). |
 | SBOM, publication et signature par digest | Implémentés dans un job distinct (`publish-and-sign`), limité à `main`. |
 | Démonstration branche vulnérable → blocage → correctif | **Validée** sur `adb27a0` (run `51864054279`, 0 bruit CVE OS) vs `294b526`. |
-| Import dans DefectDojo local | Procédure documentée (`docs/08_defectdojo_local.md`), non automatisé. |
+| Import dans DefectDojo local | DefectDojo `3.6.201` préparé en local (`127.0.0.1:8080`, `docs/08_defectdojo_local.md`); rapports JSON expurgés archivés 7 j en artefacts Actions pour import manuel. |
 | Déploiement production par Ansible, signature vérifiée au déploiement | Non activé; aucune cible n’a été fournie. |
-| Notification finale externe | Non configurée. |
+| Notification finale | Job `notify` (`permissions: {}`) : résumé structuré Actions + annotation + webhook optionnel via `NOTIFY_WEBHOOK_URL`. |
 | Taux de faux positifs et MTTR | Non mesurés faute de triage horodaté. |
 
 ## Limites et travaux à poursuivre
