@@ -12,21 +12,23 @@ Le workflow lance lint, tests et couverture, hooks, Gitleaks, Semgrep, Bandit, T
 
 ## Résultats réellement mesurés
 
-Dans la phase finale, les 9 tests passent localement; coverage.py affiche 74 % de couverture combinée sur `app`; Ruff lint et format passent. Le rapport local Bandit indique zéro finding pour l’application au moment de sa génération. Le mainteneur a communiqué un run de CI réussi de 2 min 25 s pour `e523a3e`, puis un run de publication/signature vert après correction du chemin de l’image GHCR au commit `6843740`.
+Sur l’état final de `main` (`294b526`, run #15 `51612535406`), le Dockerfile utilise `python:3.13-alpine` épinglé par digest, met à jour les paquets OS via `apk upgrade --no-cache` et retire `pip`/`ensurepip` de l’image runtime. Le pipeline complet (`lint-and-test` + `publish-and-sign`) **passe au vert en mode `block` en 3 min 38 s**, avec **0 secret, 0 Critical, 0 High, 0 Medium, 6 Low**, tableau Trivy High/Critical **vide** et **74 % de couverture** (55 stmts, 13 miss, 2 branches). En local, les **10 tests** passent, Ruff/Hadolint passent et Trivy `0.77.0` confirme une image de **117 Mo** (contre **310 Mo** en Debian) à **0 High / 0 Critical**. Le digest GHCR exact et le détail console par outil ne sont pas archivés dans ce dépôt.
 
-Le run vulnérable en mode audit affiche 6 secrets et 0 Critical, 61 High, 73 Medium et 77 Low au total agrégé; la durée, les rapports bruts par scanner, les faux positifs triés et le MTTR ne sont pas disponibles. Les comptes sont des occurrences de scanners et peuvent se chevaucher. Une branche locale `vulnerable-demo` est préparée; 9 tests passent et Bandit détecte un finding High. Le run GitHub `51468647008` a exécuté cette branche en mode audit et le gate a donc laissé le job vert; il faut un run frais en mode block pour capturer le blocage. `docs/04_rapport_tests_avant_apres.md` et `metrics.csv` donnent les valeurs disponibles et indiquent les autres comme à mesurer.
+Avant le passage à Alpine, le run #14 `51609230828` (`8b8c2cf`, **2 min 16 s**, Debian 13.8) en mode `block` avait été bloqué par **62 High Trivy** (53 CVE Debian sans correctif + 7 CVE Python dans `pip`/`setuptools` `_vendor` + doublons exacts), avec **0 secret**, **0 Semgrep** et **0 Bandit**. Le run #13 `51488840398` (`5a769c5`, **38 s**) avait documenté un échec Hadolint `DL3059` (`RUN` consécutifs), corrigé dans `8b8c2cf`.
+
+Sur la branche de démonstration **`vulnerable-demo`** mise à jour sur la même base Alpine (`adb27a0`, run `51864054279`, mode `block`), seul le code vulnérable intentionnel (`app/vulnerable_demo.py`, jeton factice + `subprocess.run(..., shell=True)`) diffère de `main`. Le pipeline a été **bloqué proprement au quality gate (exit code 1)** en **5 min 10 s** (`lint-and-test` : 4 min 58 s, dont ZAP : 3 min 37 s) avec **5 secrets** (Gitleaks=2, Trivy=3), **0 Critical**, **2 High** (Semgrep=1, Bandit=1 `B602`), **0 Medium**, **10 Low**, **0 vulnérabilité Trivy**, **54 constats de licence** (informatifs), **2 misconfigurations**, **9 alertes ZAP (0 High)** et **75 % de couverture** (10 tests passés). Le job `publish-and-sign` n’a pas été lancé et le staging éphémère a été nettoyé en 1 s. Les détails complets se trouvent dans `docs/04_rapport_tests_avant_apres.md` et `metrics.csv`.
 
 ## Évaluation par rapport aux objectifs
 
 | Objectif | État |
 | --- | --- |
-| Application, conteneurs, CI et analyses | Implémentés; CI de staging communiquée verte. |
-| Gate audit/block fail-closed | Implémenté; les rapports requis sont validés avant décision. |
-| SBOM, publication et signature par digest | Implémentés dans un job distinct; run après correction GHCR signalé vert par le mainteneur. |
-| Branche vulnérable locale et scan Bandit High | Préparés; push et run block hébergé à effectuer. |
-| Import dans DefectDojo local | Non intégré dans l’état observé. |
+| Application, conteneurs durcis (Alpine, non-root, sans `pip`), CI et analyses | Implémentés et validés en mode `block`. |
+| Gate `audit`/`block` fail-closed | Validé : bloque `adb27a0` (exit 1) et laisse passer `main` (`294b526`). |
+| SBOM, publication et signature par digest | Implémentés dans un job distinct (`publish-and-sign`), limité à `main`. |
+| Démonstration branche vulnérable → blocage → correctif | **Validée** sur `adb27a0` (run `51864054279`, 0 bruit CVE OS) vs `294b526`. |
+| Import dans DefectDojo local | Procédure documentée (`docs/08_defectdojo_local.md`), non automatisé. |
 | Déploiement production par Ansible, signature vérifiée au déploiement | Non activé; aucune cible n’a été fournie. |
-| Notification finale | Non configurée. |
+| Notification finale externe | Non configurée. |
 | Taux de faux positifs et MTTR | Non mesurés faute de triage horodaté. |
 
 ## Limites et travaux à poursuivre

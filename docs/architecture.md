@@ -41,4 +41,4 @@ flowchart LR
 
 ## Éléments restant à réaliser
 
-Déployer le digest vérifié en production avec Ansible et un environnement GitHub protégé; notifier le résultat; conserver les rapports bruts; importer les findings dans DefectDojo local; créer et exécuter le scénario vulnérable/fix. Ces composants ne sont pas représentés comme des fonctions actives.
+Déployer le digest vérifié en production avec Ansible et un environnement GitHub protégé; notifier le résultat vers un canal externe; conserver les rapports bruts expurgés; importer les findings dans DefectDojo local. Le scénario vulnérable/bloqué (`adb27a0`, run #16 `51864054279`, 5 min 10 s) et le passage au vert de `main` (`294b526`, run #15 `51612535406`, 3 min 38 s) sont tous deux validés en mode `block`.
