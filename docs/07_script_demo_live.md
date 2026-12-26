@@ -7,7 +7,7 @@
 3. La branche locale `vulnerable-demo` est déjà préparée avec un jeton factice et un appel shell injectable. Mettre `SECURITY_GATE_MODE=block`, puis pousser cette branche seulement pour la démonstration. Bandit local a confirmé un finding High; 9 tests unitaires passent sur cette branche.
 4. Ouvrir le lien Actions. Ne pas exposer un rapport qui contiendrait une valeur sensible.
 
-> État observé le 23 décembre 2026 : la branche locale `vulnerable-demo` existe et Bandit signale un High; elle a été testée dans Actions en mode audit (run `51468647008`). Le gate n’a pas bloqué; le scénario en mode block reste à exécuter.
+> État observé le 25 décembre 2026 : la branche `vulnerable-demo` a été alignée sur la base Alpine patchée de `main` (commit `adb27a0`). Le run `51864054279` en mode `block` a **bloqué proprement** (5 secrets, 2 High SAST, 0 vulnérabilité Trivy, 5 min 10 s), tandis que `main` (`294b526`) passe au vert en mode `block`.
 
 ## Déroulé — 5 à 8 minutes
 

@@ -90,7 +90,7 @@ jobs:
             -v "${RUNNER_TEMP}/zap-reports:/zap/wrk/:rw" \
             ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
             zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi \
-            -J zap.json -r zap.html -I -T 10
+            -J zap.json -x zap.xml -r zap.html -I -T 10
 
       - name: Apply final audit or blocking quality gate
         env:
@@ -98,6 +98,19 @@ jobs:
           SECURITY_REPORT_DIR: ${{ runner.temp }}/security-reports
           ZAP_REPORT_PATH: ${{ runner.temp }}/zap-reports/zap.json
         run: python scripts/security_gate.py
+
+      - name: Upload redacted security reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-reports-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/security-reports/*.json
+            ${{ runner.temp }}/zap-reports/zap.json
+            ${{ runner.temp }}/zap-reports/zap.xml
+            ${{ runner.temp }}/zap-reports/zap.html
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Stop ephemeral staging stack
         if: always()
@@ -137,6 +150,14 @@ jobs:
 
       - name: Generate CycloneDX SBOM
         run: syft devsecops-pfa-app:local -o cyclonedx-json=sbom.cdx.json
+
+      - name: Upload CycloneDX SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-cyclonedx-${{ github.run_id }}
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Log in to GitHub Container Registry
         env:
@@ -196,3 +217,54 @@ jobs:
       - name: Log out of GitHub Container Registry
         if: always()
         run: docker logout ghcr.io || true
+
+  notify:
+    needs: [lint-and-test, publish-and-sign]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Publish pipeline notification summary
+        env:
+          CI_RESULT: ${{ needs.lint-and-test.result }}
+          PUBLISH_RESULT: ${{ needs.publish-and-sign.result }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          GATE_MODE: ${{ env.SECURITY_GATE_MODE }}
+          WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+        run: |
+          set -euo pipefail
+          run_url="https://github.com/${REPO}/actions/runs/${RUN_ID}"
+          if [[ "$CI_RESULT" == "success" && ( "$PUBLISH_RESULT" == "success" || "$PUBLISH_RESULT" == "skipped" ) ]]; then
+            status="SUCCESS"
+            echo "::notice title=DevSecOps Pipeline::${status} on ${BRANCH} (${COMMIT_SHA:0:7}) — gate=${GATE_MODE} — ${run_url}"
+          else
+            status="FAILURE"
+            echo "::error title=DevSecOps Pipeline::${status} on ${BRANCH} (${COMMIT_SHA:0:7}) — ci=${CI_RESULT}, publish=${PUBLISH_RESULT}, gate=${GATE_MODE} — ${run_url}"
+          fi
+          {
+            echo "### Notification pipeline DevSecOps"
+            echo ""
+            echo "| Champ | Valeur |"
+            echo "| --- | --- |"
+            echo "| Statut global | **${status}** |"
+            echo "| Branche | \`${BRANCH}\` |"
+            echo "| Commit | \`${COMMIT_SHA:0:7}\` |"
+            echo "| Mode de gate | \`${GATE_MODE}\` |"
+            echo "| Job \`lint-and-test\` | \`${CI_RESULT}\` |"
+            echo "| Job \`publish-and-sign\` | \`${PUBLISH_RESULT}\` |"
+            echo "| Run | ${run_url} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$WEBHOOK_URL" ]]; then
+            payload="$(STATUS="$status" RUN_URL="$run_url" python3 -c 'import json, os; e = os.environ; msg = "DevSecOps {}: {} ({}) - ci={}, publish={}, gate={} - {}".format(e["STATUS"], e["BRANCH"], e["COMMIT_SHA"][:7], e["CI_RESULT"], e["PUBLISH_RESULT"], e["GATE_MODE"], e["RUN_URL"]); print(json.dumps({"text": msg}))')"
+            curl --fail --silent --show-error -X POST \
+              -H "Content-Type: application/json" \
+              --data "$payload" \
+              "$WEBHOOK_URL" >/dev/null
+            echo "Webhook notification sent."
+          else
+            echo "NOTIFY_WEBHOOK_URL not configured; summary notification only."
+          fi

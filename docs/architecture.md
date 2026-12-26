@@ -18,8 +18,9 @@ flowchart LR
     Sign --> Verify[Vérification identité workflow + issuer]
     Verify --> Prod[Déploiement production\nnon configuré]
     Gate -->|échec| Stop[Run échoue]
-    Gate -. résultats .-> Metrics[Résumé Actions\ncomptes par sévérité + couverture]
-    Metrics -. import à réaliser .-> DD[DefectDojo local\nnon intégré]
+    Gate --> Artifacts[Artefacts 7j\nrapports expurgés + SBOM]
+    Gate --> Notify[Job notify\nrésumé + webhook optionnel]
+    Artifacts -. import manuel .-> DD[DefectDojo 3.6.201 local\n127.0.0.1:8080]
 ```
 
 ## Frontières réseau et confiance
@@ -41,4 +42,4 @@ flowchart LR
 
 ## Éléments restant à réaliser
 
-Déployer le digest vérifié en production avec Ansible et un environnement GitHub protégé; notifier le résultat; conserver les rapports bruts; importer les findings dans DefectDojo local; créer et exécuter le scénario vulnérable/fix. Ces composants ne sont pas représentés comme des fonctions actives.
+Déployer le digest vérifié en production avec Ansible et un environnement GitHub protégé; automatiser l’import DefectDojo (actuellement manuel à partir de l’artefact `security-reports-<run_id>`); configurer le secret `NOTIFY_WEBHOOK_URL` si une alerte externe (Slack/Discord/e-mail) est souhaitée. Le scénario vulnérable/bloqué (`adb27a0`, run #16 `51864054279`, 5 min 10 s), le passage au vert de `main` (`294b526`, run #15 `51612535406`, 3 min 38 s), l’archivage court des artefacts et le job `notify` sont en place.

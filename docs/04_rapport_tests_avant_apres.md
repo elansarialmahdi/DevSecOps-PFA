@@ -1,51 +1,67 @@
-# Rapport de tests — état initial et état corrigé
+# Rapport de tests — état avant / après DevSecOps
 
 ## Périmètre des preuves
 
-Ce rapport sépare les observations disponibles des mesures absentes. Le dépôt contient `main` ainsi que la branche de démo `vulnerable-demo`, et les commits main précédents incluent `e523a3e` (staging/ZAP), `f2e40b3` (SBOM/signature) et `6843740` (correction du nom GHCR). Le mainteneur a indiqué que le run `e523a3e` a réussi en **2 min 25 s** et que le run après la correction GHCR est vert. Les durées du run signé et des jobs individuels ne sont pas disponibles. Le résumé Actions du run vulnérable `51468647008` donne les totaux agrégés; les rapports JSON bruts et le détail par scanner ne sont pas archivés.
+Ce rapport distingue strictement les valeurs réellement observées (runs GitHub Actions, sorties locales) des mesures encore absentes. Aucune valeur n’a été estimée ni inventée.
 
-## Mesures reproductibles sur l’état actuel de `main`
+Les runs clés archivés dans `metrics.csv` sont :
+- **`e523a3e`** : premier run staging + ZAP réussi (2 min 25 s).
+- **`51468647008`** : ancien run `vulnerable-demo` en mode `audit` sur base Debian 13.8 (6 secrets, 61 High — pollué par les CVE Debian).
+- **`51488840398`** (`5a769c5`) : échec à Hadolint `DL3059` (38 s) — instruction `RUN` dupliquée dans le Dockerfile.
+- **`51609230828`** (`8b8c2cf`, run #14, **2 min 16 s**) : échec du quality gate en mode `block` sur `main` (base Debian 13.8) : **0 secret, 0 Critical, 62 High** provenant uniquement de Trivy (53 CVE Debian 13.8 sans correctif + 7 CVE Python vendored dans `pip`/`setuptools` + doublons exacts).
+- **`51612535406`** (`294b526`, run #15, **3 min 38 s**, base `python:3.13-alpine` patchée, sans `pip`/`ensurepip`) : run `block` **réussi** (CI + `publish-and-sign`) : **0 secret, 0 Critical, 0 High, 0 Medium, 6 Low**, tableau Trivy High/Critical **vide**, couverture **74 %** (55 stmts, 13 miss, 2 branches). Scan local Trivy `0.77.0` de l’image = **0 High / 0 Critical vulnérabilités, 0 misconfiguration, 0 secret**, taille **117 Mo** (contre 310 Mo en Debian).
+- **`51864054279`** (`adb27a0`, run #16, `vulnerable-demo`, même base Alpine patchée que `main`) : run `block` **bloqué proprement** en **5 min 10 s** uniquement à cause des défauts volontaires de `app/vulnerable_demo.py`.
 
-| Mesure | Résultat observé | Source et interprétation |
-| --- | --- | --- |
-| Tests unitaires | 9 passés | `python -m pytest -q` exécuté localement dans cette phase. |
-| Couverture de code | 74 % affichés par coverage.py; 55 statements, 13 non couverts, 2 branches | `coverage run --branch --source=app -m pytest -q` sur les 9 tests. La colonne `Cover` de coverage.py inclut statements et branches. `app/database.py` : 45 %; `app/main.py` : 91 %. |
-| Ruff lint | Passé | `python -m ruff check .` exécuté localement. |
-| Ruff format | 7 fichiers déjà formatés | `python -m ruff format --check .` exécuté localement. |
-| Compose | Validation locale antérieure passée | `docker compose config --quiet` validé lors de la phase précédente; non relancé ici car les conteneurs locaux étaient arrêtés. |
-| Durée pipeline | 2 min 25 s | Valeur affichée et communiquée par le mainteneur pour `e523a3e`, avant le job de signature. Ce n’est pas une moyenne. |
-| Bandit | 0 finding dans le rapport local | `work/bandit-local.json`, horodaté `2026-12-23T22:17:22Z`, périmètre `app`, `errors: []`. Cette mesure ne remplace pas le rapport GitHub. |
-| Findings agrégés (run `51468647008`) | 6 secrets; 0 Critical, 61 High, 73 Medium, 77 Low | Résumé Actions en mode audit. Ces occurrences additionnées entre scanners peuvent se chevaucher; elles ne sont pas nécessairement 211 vulnérabilités uniques. Détail brut par scanner non conservé. |
-| Faux positifs | Non mesuré | Aucun registre de triage avec décisions n’a été fourni. |
-| Temps de correction vulnérabilité | Non mesuré | Aucune paire d’horodatages détection/correctif archivée. Le correctif de nom GHCR est un incident de pipeline, pas un MTTR applicatif. |
-| Comparaison vulnérable → corrigé | Pas encore démontrée | La branche locale `vulnerable-demo` passe 9 tests et Bandit y détecte un finding High; elle n’a pas encore été poussée ni exécutée dans GitHub Actions. |
+## Comparaison avant / après (base Alpine identique, mode `block`)
 
-## Événements pipeline réels
-
-- Le run du commit `e523a3e` a été communiqué comme réussi avec une durée affichée de 2 min 25 s.
-- Le run de `f2e40b3` a échoué à la publication GHCR avec `denied`; les layers avaient été envoyés mais la publication a été refusée.
-- Le commit `6843740` a corrigé le chemin d’image GHCR. Le mainteneur a ensuite indiqué que le run est vert. Sa durée et son digest n’ont pas été transmis.
-- L’échec GHCR n’est pas un finding de vulnérabilité.
-
-## Comparaison avant/après à compléter
-
-| Indicateur | Branche vulnérable, mode block | `main` corrigée, mode block | État |
+| Indicateur | `vulnerable-demo` (`adb27a0`, run #16 `51864054279`) | `main` (`294b526`, run #15 `51612535406`) | Interprétation |
 | --- | ---: | ---: | --- |
-| Secrets détectés | 6 occurrences agrégées | Main: non mesuré dans le run correspondant | Résumé Actions; le nombre d’occurrences peut inclure des doublons entre scanners. |
-| Critical / High / Medium / Low | 0 / 61 / 73 / 77 dans `51468647008` | À mesurer sur un run main en block | Résumé agrégé Actions; ventilation par outil et déduplication restent à faire. |
-| Résultat du gate | Run vert en audit; block non essayé | CI + publication/signature signalées vertes après `6843740` | `publish-and-sign` ignoré sur la branche vulnérable, car réservé à `main`. |
-| Durée totale et jobs | À mesurer | À mesurer pour le run signé | Seul l’ancien run a une durée observée. |
-| Tests / couverture | 9 tests; 75 % Actions | 9 tests; 74 % local | Résumé du run vulnérable `51468647008`; couverture combinée des statements/branches. |
-| Faux positifs confirmés | À mesurer | À mesurer | Pas de registre de triage. |
-| Temps jusqu’au correctif | À mesurer | À mesurer | Les heures de détection et du commit correctif manquent. |
+| Mode du quality gate | `block` | `block` | Même politique de blocage |
+| Résultat du workflow | **Failure (bloqué, code 1)** | **Success** (`CI` + `publish-and-sign`) | Le gate bloque le code vulnérable et livre `main` |
+| Secrets détectés | **5** (Trivy=3, Gitleaks=2) | **0** | Jeton GitHub factice `DEMO_GITHUB_TOKEN` retiré |
+| Critical | **0** | **0** | — |
+| High | **2** (Semgrep=1, Bandit=1 `B602`) | **0** | Injection `shell=True` corrigée |
+| Medium | **0** | **0** | — |
+| Low | **10** | **6** | Constats mineurs non bloquants |
+| Trivy vulnérabilités High/Crit | **0** | **0** | Base Alpine patchée : zéro bruit CVE OS/Python |
+| Détail par outil (Semgrep / Bandit / ZAP) | 1 / 3 / 9 (0 High ZAP) | non fourni dans le résumé | Détail console de `51612535406` non archivé |
+| Durée totale du run | **5 min 10 s** (`lint-and-test`: 4 min 58 s) | **3 min 38 s** (inclut `publish-and-sign`) | ZAP = 3 min 37 s sur le run #16 |
+| Couverture (statements+branches) | **75 %** (65 stmts, 15 miss, 2 branches) | **74 %** (55 stmts, 13 miss, 2 branches) | `app/database.py`: 45 %, `app/main.py`: 91-92 % |
+| Publication GHCR / SBOM / Signature | Ignoré (branche non `main`, gate KO) | **Exécuté (run vert)** | Seule l’image conforme sur `main` est publiée |
+| Faux positifs confirmés | Non mesuré | Non mesuré | Triage humain DefectDojo à réaliser |
+| MTTR (détection → correctif) | Non mesuré | Non mesuré | Nécessite horodatages de triage/correctif |
 
-## Protocole de collecte
+## Réduction des vulnérabilités d’image (Debian 13.8 → Alpine 3.25 patchée)
 
-1. Mettre `SECURITY_GATE_MODE=block` dans les variables Actions et noter la date.
-2. Créer un nouveau run de la branche vulnérable après le changement de variable; le run `51468647008` était en audit.
-3. Pousser un nouveau commit de démonstration sur `vulnerable-demo` pour déclencher un run frais; relever l’URL, SHA, durées, sortie Gitleaks et résumé par sévérité.
-4. Corriger le finding, noter l’heure du commit correctif, pousser et relever le run vert.
-5. Calculer le délai à partir des timestamps observés. Enregistrer comme faux positif seulement après triage humain.
-6. Ajouter les données à `metrics.csv`; conserver les liens des runs et les rapports expurgés nécessaires.
+| Indicateur | `main` Debian (`8b8c2cf`, run `51609230828`) | `main` Alpine (`294b526`, local Trivy `0.77.0` + `adb27a0` CI) |
+| --- | ---: | ---: |
+| Taille de l’image applicative | 310 Mo | **117 Mo** (-62 %) |
+| Trivy vulnérabilités totales | 232 | **0** |
+| Trivy High / Critical | **62** (53 Debian sans correctif + 7 Python `pip`/`setuptools` + doublons) | **0** |
+| Trivy secrets (image) | 0 | **0** |
+| Trivy misconfigurations High/Critical (image) | 0 | **0** |
 
-Ne pas remplacer une valeur « à mesurer » par une estimation présentée comme un résultat.
+## Détail des étapes observées sur le run bloqué `51864054279` (`adb27a0`)
+
+| Étape | Durée observée | Résultat |
+| --- | ---: | --- |
+| Collecte des scans statiques (Gitleaks, Semgrep, Bandit, Trivy FS) | 9 s | OK |
+| Build image applicative (Alpine) | 16 s | OK |
+| Installation Ansible | 2 s | OK |
+| Scan Trivy de l’image | 2 s | OK |
+| Déploiement staging isolé via Ansible | 20 s | OK |
+| Scan OWASP ZAP API | 3 min 37 s | OK |
+| Quality gate final (`block`) | < 1 s | **KO (exit code 1)** |
+| Arrêt pile staging éphémère (`if: always()`) | 1 s | OK |
+
+## Incidents pipeline réels documentés
+
+- **`f2e40b3`** : échec de publication GHCR (`denied`) — corrigé par `6843740` (nom d’image normalisé).
+- **`5a769c5`** (run `51488840398`, 38 s) : échec Hadolint `DL3059` (`RUN` consécutifs dans `Dockerfile`) — corrigé par `8b8c2cf` (+ déduplication `requirements.txt`).
+- **`8b8c2cf`** (run `51609230828`) : blocage par 62 High Trivy — corrigé par `294b526` (passage à `python:3.13-alpine` épinglé par digest, `apk upgrade --no-cache`, retrait de `pip`/`ensurepip` du runtime, nettoyage de `requirements.txt`, durcissement de `.dockerignore`).
+
+## Mesures restant à compléter
+
+1. Relever si besoin le digest GHCR exact et le détail par scanner du run `51612535406` (`294b526`).
+2. Importer les rapports JSON expurgés dans DefectDojo local pour documenter le triage et calculer un taux de faux positifs réel.
+3. Ne jamais remplacer une cellule « non fourni » ou « Non mesuré » par une estimation.

@@ -7,7 +7,7 @@
 
 Ce projet étudie comment intégrer des contrôles de sécurité à une chaîne de livraison logicielle sans reporter leur exécution à la fin du développement. Le démonstrateur utilise GitHub et GitHub Actions, une petite application FastAPI avec PostgreSQL, Docker Compose, des analyses automatiques et un registre d’images. Il illustre la détection de secrets, le SAST, l’analyse de dépendances, de licences, de conteneurs et de configuration, le DAST, la génération d’un SBOM et la signature d’image. Les résultats sont rattachés à des commits et doivent être observés dans les runs réels.
 
-Le projet met en évidence deux conditions d’un gate crédible : une alerte n’est pas un résultat favorable lorsque le scanner a échoué ou que son rapport est absent; et une mesure n’est publiable que si sa source et sa période sont connues. À la date de rédaction, le pipeline `main` a réussi les contrôles de CI et le job de publication signé, tandis que la centralisation DefectDojo, le déploiement de production et le scénario complet avec branche vulnérable restent à finaliser. La branche locale `vulnerable-demo` est préparée, mais elle n’a pas encore été poussée ni testée dans Actions. Ces limites sont explicitées dans le rapport de tests et le rapport final.
+Le projet met en évidence deux conditions d’un gate crédible : une alerte n’est pas un résultat favorable lorsque le scanner a échoué ou que son rapport est absent; et une mesure n’est publiable que si sa source et sa période sont connues. À la date de mise à jour (25 décembre 2026), le pipeline `main` (`294b526`) passe au vert en mode `block` sur une image `python:3.13-alpine` durcie, et la branche `vulnerable-demo` (`adb27a0`, run `51864054279`) est bloquée proprement en mode `block` sur les seuls défauts intentionnels (5 secrets, 2 High SAST, 0 CVE Trivy). La centralisation DefectDojo, le déploiement de production et les notifications externes restent à finaliser; ces limites sont explicitées dans le rapport de tests et le rapport final.
 
 ## 1. Contexte et problématique
 
@@ -44,7 +44,7 @@ Le périmètre ne comprend pas encore une cible de production fournie par l’ut
 | F-06 | Chaîne de confiance | Image publiée par digest; Syft produit CycloneDX; Cosign signe et vérifie l’identité du workflow et l’attestation. |
 | F-07 | Isolation | Le port applicatif local est lié à loopback; pas de runner personnel attaché au dépôt public. |
 | F-08 | Traçabilité | Chaque métrique porte un commit, un run, une source et une date; les valeurs inconnues restent inconnues. |
-| F-09 | Démonstration vulnérable/fix | Un commit vulnérable échoue en mode `block`, le correctif passe et la livraison s’effectue. **Partiellement préparé : branche locale `vulnerable-demo` avec Bandit High; push et run block hébergé à capturer.** |
+| F-09 | Démonstration vulnérable/fix | Un commit vulnérable échoue en mode `block`, le correctif passe et la livraison s’effectue. **Validé : `vulnerable-demo` (`adb27a0`, run `51864054279`) bloqué en 5 min 10 s (5 secrets, 2 High SAST, 0 CVE Trivy) vs `main` (`294b526`) verte en mode `block`.** |
 | F-10 | Centralisation | Rapport importé au tableau de bord DefectDojo local. **Non validé dans l’état observé.** |
 
 ### Exigences non fonctionnelles

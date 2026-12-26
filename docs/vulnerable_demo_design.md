@@ -1,12 +1,10 @@
 # Branche vulnérable de démonstration
 
-Branche locale `vulnerable-demo`, commits `1d6cebd` et `a08ef34`.
+Branche `vulnerable-demo`, commit actuel `adb27a0` (alignée sur la base `python:3.13-alpine` patchée de `main` afin d’isoler uniquement les défauts applicatifs).
 
 Le fichier `app/vulnerable_demo.py` contient deux défauts intentionnels, absents de `main` :
 
-1. Un jeton GitHub factice dans le code, destiné au scan de secrets. Il n’est pas valide et ne doit jamais être remplacé par une vraie valeur.
-2. Un appel `subprocess.run(..., shell=True)` alimenté par un paramètre HTTP, détecté localement par Bandit B602 en High. Ce point est le déclencheur mesuré du gate.
+1. Un jeton GitHub factice dans le code (`DEMO_GITHUB_TOKEN`), destiné au scan de secrets (Gitleaks et Trivy secrets). Il n’est pas valide et ne doit jamais être remplacé par une vraie valeur.
+2. Un appel `subprocess.run(..., shell=True)` alimenté par un paramètre HTTP (`/api/demo/ping`), détecté en **High** par Bandit (`B602`, CWE-78) et Semgrep.
 
-Le fichier est importé par l’application sur cette branche et expose le point d’API de test; Compose reste publié sur loopback. La branche n’a pas été poussée; le finding de Bandit est une preuve locale. Pour une démo hébergée, activer `SECURITY_GATE_MODE=block` puis pousser après avoir vérifié le diff. Ne jamais déployer cette branche.
-
-Le hook de commit local n’a pas pu démarrer dans l’environnement Codex Windows (erreur Git Bash/MSYS de permission); le commit de cette branche de test a donc été créé en contournant le hook. Les scanners de CI doivent rester activés pour le run de démonstration.
+Preuve réelle en mode `block` (run GitHub Actions `51864054279`, `adb27a0`, 5 min 10 s) : le quality gate échoue (`exit code 1`) avec **5 secrets** (Gitleaks=2, Trivy=3), **2 High** (Semgrep=1, Bandit=1), **0 Critical**, **10 Low**, **0 vulnérabilité Trivy** et **9 alertes ZAP (0 High)**. Le staging éphémère est nettoyé (`if: always()`). Ne jamais fusionner cette branche dans `main` ni la déployer hors laboratoire local.

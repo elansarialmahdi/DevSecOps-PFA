@@ -55,4 +55,4 @@ Les erreurs de scanner, rapports absents et JSON invalides sont des erreurs de p
 
 ## Limites à connaître
 
-Le staging CI est temporaire et local au runner; il n’est pas un serveur public. Aucun déploiement production n’est activé faute de cible et d’informations de connexion. L’import DefectDojo et les notifications restent à configurer. La branche locale `vulnerable-demo` contient un fixture Bandit High et un jeton factice; la pousser seulement pour la démonstration contrôlée, après avoir mis le gate en `block`.
+Le staging CI est temporaire et local au runner; il n’est pas un serveur public. Aucun déploiement production n’est activé faute de cible et d’informations de connexion. Les rapports expurgés (`security-reports-<run_id>`) et le SBOM (`sbom-cyclonedx-<run_id>`) sont archivés 7 jours dans Actions pour import dans DefectDojo `3.6.201` local (`docs/08_defectdojo_local.md`), et un job `notify` (`permissions: {}`) résume le statut du run (webhook optionnel via le secret `NOTIFY_WEBHOOK_URL`). La branche `vulnerable-demo` (`adb27a0`, run #16 `51864054279`) démontre le blocage propre en mode `block`.
