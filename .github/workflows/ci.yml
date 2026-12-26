@@ -90,7 +90,7 @@ jobs:
             -v "${RUNNER_TEMP}/zap-reports:/zap/wrk/:rw" \
             ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c \
             zap-api-scan.py -t http://127.0.0.1:8000/openapi.json -f openapi \
-            -J zap.json -r zap.html -I -T 10
+            -J zap.json -x zap.xml -r zap.html -I -T 10
 
       - name: Apply final audit or blocking quality gate
         env:
@@ -107,6 +107,7 @@ jobs:
           path: |
             ${{ runner.temp }}/security-reports/*.json
             ${{ runner.temp }}/zap-reports/zap.json
+            ${{ runner.temp }}/zap-reports/zap.xml
             ${{ runner.temp }}/zap-reports/zap.html
           if-no-files-found: warn
           retention-days: 7
