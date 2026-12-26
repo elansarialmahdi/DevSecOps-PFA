@@ -54,6 +54,11 @@
   - **0 secret**, **0 Critical**, **0 High**, **0 Medium**, **6 Low**, **0 CVE Trivy**, couverture **74 %**.
   - Image finale **117 Mo** (-62 % vs 310 Mo Debian).
 
+- **État final vérifié avec `HEALTHCHECK`, `zap.xml`, artefacts & `notify`** :
+  - `main` (`590ba9c`, run `51869334733`, **3 min 26 s**) : **SUCCESS**, **`0` secret, `0/0/0/4`**, 2 artefacts, DefectDojo Engagement #2 (`61` constats : `0` CVE, `0` secret, `0` SAST High).
+  - `vulnerable-demo` (`62d7e83`, run `51869816533`, **5 min 44 s**) : **FAILURE**, **`5` secrets, `0/2/0/8`**, 1 artefact, DefectDojo Engagement #3 (`72` constats : `3` Critical secrets + `4` High SAST/secrets + licences).
+  - DefectDojo `3.6.201` local : **196 constats** cumulés sur 3 Engagements (`63 + 61 + 72`).
+
 ## Slide 10 — Démonstration en direct (5 min)
 1. Montrer le diff `main..vulnerable-demo` (31 lignes, défauts isolés).
 2. Montrer le run bloqué `51864054279` dans GitHub Actions (résumé du gate + arrêt staging).

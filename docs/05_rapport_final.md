@@ -18,6 +18,10 @@ Avant le passage à Alpine, le run #14 `51609230828` (`8b8c2cf`, **2 min 16 s**,
 
 Sur la branche de démonstration **`vulnerable-demo`** mise à jour sur la même base Alpine (`adb27a0`, run `51864054279`, mode `block`), seul le code vulnérable intentionnel (`app/vulnerable_demo.py`, jeton factice + `subprocess.run(..., shell=True)`) diffère de `main`. Le pipeline a été **bloqué proprement au quality gate (exit code 1)** en **5 min 10 s** (`lint-and-test` : 4 min 58 s, dont ZAP : 3 min 37 s) avec **5 secrets** (Gitleaks=2, Trivy=3), **0 Critical**, **2 High** (Semgrep=1, Bandit=1 `B602`), **0 Medium**, **10 Low**, **0 vulnérabilité Trivy**, **54 constats de licence** (informatifs), **2 misconfigurations**, **9 alertes ZAP (0 High)** et **75 % de couverture** (10 tests passés). Le job `publish-and-sign` n’a pas été lancé et le staging éphémère a été nettoyé en 1 s. Les détails complets se trouvent dans `docs/04_rapport_tests_avant_apres.md` et `metrics.csv`.
 
+Les versions finales exécutées avec `HEALTHCHECK` (`DS-0026` éliminé), export natif `zap.xml`, archivage court (7 j) et job `notify` (`permissions: {}`) confirment la reproductibilité : **`main` (`590ba9c`, run `51869334733`, 3 min 26 s)** passe au vert (**`0` secret, `0/0/0/4`**, `publish-and-sign=success`, `notify=SUCCESS`, 2 artefacts), tandis que **`vulnerable-demo` (`62d7e83`, run `51869816533`, 5 min 44 s)** échoue proprement (**`5` secrets, `0/2/0/8`**, `publish-and-sign=skipped`, `notify=FAILURE`, 1 artefact).
+
+Les rapports des runs `51867438011`, `51869334733` et `51869816533` ont été importés dans **DefectDojo `3.6.201` local** (`http://127.0.0.1:8080/asset/1`, total cumulé : **196 constats** sur 3 Engagements : `63 + 61 + 72`). Tous les constats de sécurité bloquants (`3` Critical secrets Trivy + `4` High Gitleaks/Semgrep/Bandit) proviennent exclusivement de `vulnerable-demo` (Engagement #3); les autres `High` (`16 × 3`) correspondent uniquement à des classifications de licences restreintes (`LGPL-3.0-only`, `GPL`).
+
 ## Évaluation par rapport aux objectifs
 
 | Objectif | État |

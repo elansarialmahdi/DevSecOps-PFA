@@ -11,6 +11,22 @@ Les runs clés archivés dans `metrics.csv` sont :
 - **`51609230828`** (`8b8c2cf`, run #14, **2 min 16 s**) : échec du quality gate en mode `block` sur `main` (base Debian 13.8) : **0 secret, 0 Critical, 62 High** provenant uniquement de Trivy (53 CVE Debian 13.8 sans correctif + 7 CVE Python vendored dans `pip`/`setuptools` + doublons exacts).
 - **`51612535406`** (`294b526`, run #15, **3 min 38 s**, base `python:3.13-alpine` patchée, sans `pip`/`ensurepip`) : run `block` **réussi** (CI + `publish-and-sign`) : **0 secret, 0 Critical, 0 High, 0 Medium, 6 Low**, tableau Trivy High/Critical **vide**, couverture **74 %** (55 stmts, 13 miss, 2 branches). Scan local Trivy `0.77.0` de l’image = **0 High / 0 Critical vulnérabilités, 0 misconfiguration, 0 secret**, taille **117 Mo** (contre 310 Mo en Debian).
 - **`51864054279`** (`adb27a0`, run #16, `vulnerable-demo`, même base Alpine patchée que `main`) : run `block` **bloqué proprement** en **5 min 10 s** uniquement à cause des défauts volontaires de `app/vulnerable_demo.py`.
+- **`51865304382`** (`7d56835`, run #17, **3 min 15 s**, `main`) : reproduction verte identique en mode `block` (`0/0/0/6`, `0` secret, `74 %`).
+- **`51869334733`** (`590ba9c`, **3 min 26 s**, `main`, avec `HEALTHCHECK` + `zap.xml` natif + artefacts + job `notify`) : **succès complet** en mode `block` (**`0` secret, `0/0/0/4`**, `Low` abaissé de `6 → 4` après suppression de `DS-0026`), `publish-and-sign=success`, `notify=SUCCESS`, **2 artefacts** importés dans DefectDojo **Engagement 2**.
+- **`51869816533`** (`62d7e83`, **5 min 44 s**, `vulnerable-demo`, avec `HEALTHCHECK` + `zap.xml` natif + artefact + job `notify`) : **échec bloqué proprement** en mode `block` (**`5` secrets, `0/2/0/8`**, `Low` abaissé de `10 → 8`), `publish-and-sign=skipped`, `notify=FAILURE`, **1 artefact** importé dans DefectDojo **Engagement 3**.
+
+## Comparaison finale avant / après (avec `HEALTHCHECK`, `zap.xml` natif, `notify` et DefectDojo)
+
+| Indicateur | `vulnerable-demo` (`62d7e83`, run `51869816533`) | `main` (`590ba9c`, run `51869334733`) |
+| --- | ---: | ---: |
+| Statut global / `notify` | **FAILURE (exit 1)** | **SUCCESS** |
+| `publish-and-sign` | `skipped` | `success` |
+| Durée totale | **5 min 44 s** | **3 min 26 s** |
+| Couverture | **75 %** (`65` stmts, `15` miss, `2` br) | **74 %** (`55` stmts, `13` miss, `2` br) |
+| Secrets (gate) | **5** (`Trivy=3`, `Gitleaks=2`) | **0** |
+| Critical / High / Medium / Low (gate) | **0 / 2 / 0 / 8** | **0 / 0 / 0 / 4** |
+| Artefacts Actions (7 j) | 1 (`security-reports-51869816533`, `46,7 Ko`) | 2 (`security-reports` `41,9 Ko` + `sbom` `73,9 Ko`) |
+| DefectDojo Engagement | **#3** (`72` constats : `3` Crit secrets, `4` High SAST/secrets + `16` High licences, `2` Med, `36` Low, `11` Info) | **#2** (`61` constats : `0` Crit, `0` CVE, `0` SAST, `16` High licences, `2` Med, `32` Low, `11` Info) |
 
 ## Comparaison avant / après (base Alpine identique, mode `block`)
 
